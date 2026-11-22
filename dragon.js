@@ -443,13 +443,21 @@ export default class Dragon {
             this.width = this.imageWidth / mapWidth;
             this.height = this.imageHeight / mapHeight;
             const shootingPhaseMultiplier = this.phase == 1 ? 1 : this.phase == 2 ? 0.9 : 0.7;
-            const dragon2Enraged = level == 19 && !this.burstShooting &&
+            const dragon2Enraged = (level == 19 || level == 23) && !this.burstShooting &&
                 this.primaryDragon && !this.primaryDragon.alive;
             this.shootingDelay = this.shootingDelays[this.hpChooser] * shootingPhaseMultiplier *
                 this.fireRateMultiplier / this.bossMultiplier * (dragon2Enraged ? 1 / 2 : 1);
-            this.baseSpeed = this.baseSpeeds[this.hpChooser] * (this.phase == 1 ? 1 : this.phase == 2 ? 1.1 : 1.3);
+            this.baseSpeed = this.baseSpeeds[this.hpChooser] * (this.phase == 1 ? 1 : this.phase == 2 ? 1.1 : 1.3) * (dragon2Enraged && level == 23 ? 1.5 : 1);
             if (level == 19 && this.burstShooting && this.secondaryDragon && !this.secondaryDragon.alive) {
                 this.baseSpeed *= 2;
+            } else if (level == 22 && this.secondaryDragon && !this.secondaryDragon.alive) {
+                this.shootingDelay *= 2 / 3;
+                this.baseSpeed *= 4 / 3;
+            } else if (level == 22 && this.primaryDragon && !this.primaryDragon.alive) {
+                this.shootingDelay *= 0.75;
+                this.baseSpeed *= 1.5;
+            } else if (level == 23 && this.secondaryDragon && !this.secondaryDragon.alive) {
+                this.baseSpeed *= 1.25;
             }
             this.xMultiplier = this.xMultipliers[this.hpChooser];
             if (this.zoneAbilityActive) {
