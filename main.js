@@ -26,9 +26,9 @@ let dragon2SpawnY = 0.65;
 const dragon1RewardRanges = [
     [26, 42], [42, 60], [57, 77], [105, 121], [44, 71], [54, 69], [58, 76],
     [76, 102], [106, 126], [55, 70], [48, 72], [66, 76], [67, 91], [136, 150],
-    [29, 38], [30, 38], [32, 38], [35, 45], [70, 79], [68, 81], [60, 90], [38, 48], [35, 46]
+    [29, 38], [30, 38], [32, 38], [35, 45], [70, 79], [68, 81], [60, 90], [38, 48], [35, 46], [190, 220], [0, 0]
 ];
-const dragon2RewardRanges = [[24, 32], [28, 40], [44, 52], [38, 43], [68, 76], [0, 0], [0, 0], [38, 48], [42, 58]];
+const dragon2RewardRanges = [[24, 32], [28, 40], [44, 52], [38, 43], [68, 76], [0, 0], [0, 0], [38, 48], [42, 58], [0, 0], [0, 0]];
 function generateDragon1Rewards() {
     return dragon1RewardRanges.map(([min, max]) => Math.round(Math.random() * (max - min) + min));
 }
@@ -39,12 +39,12 @@ function generateDragon2Rewards() {
 }
 const dragon1Stats = {
     burstShooting: true,
-    baseSpeeds: [0.165, 0.165, 0.165, 0.15, 0.18, 0.26, 0.084, 0.19, 0.096, 0.192, 0.1, 0.165, 0.18, 0.07, 0.165, 0.18, 0.165, 0.3, 0.125, 0.17, 0.16, 0.126, 0.064],
-    xMultipliers: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.01, 1, 1, 1, 1, 0.02, 1, 1, 1, 0.03, 1, 1],
+    baseSpeeds: [0.165, 0.165, 0.165, 0.15, 0.18, 0.26, 0.084, 0.19, 0.096, 0.192, 0.1, 0.165, 0.18, 0.07, 0.165, 0.18, 0.165, 0.3, 0.125, 0.17, 0.16, 0.126, 0.064, 0.16, 0.186],
+    xMultipliers: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.01, 1, 1, 1, 1, 0.02, 1, 1, 1, 0.03, 1, 1, 1, 1],
     facing: 1,
     rewards: generateDragon1Rewards(),
-        maxHp: [25, 40, 60, 100, 50, 20, 64, 96, 80, 55, 34, 40, 74, 123, 32, 40, 26, 35, 50, 66, 30, 42, 35],
-        sizeMultipliers: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.3, 1, 1.2, 1.1, 1.2, 1, 1],
+        maxHp: [25, 40, 60, 100, 50, 20, 64, 96, 80, 55, 34, 40, 74, 123, 32, 40, 26, 35, 50, 66, 30, 42, 35, 162, 100],
+        sizeMultipliers: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.3, 1, 1.2, 1.1, 1.2, 1, 1, 1, 1.2],
         restTimes: [
             [2500, 4000],
             [2500, 4000],
@@ -68,7 +68,9 @@ const dragon1Stats = {
             [3000, 4000],
             [0, 0],
             [1000, 2500],
-            [0, 0]
+            [0, 0],
+            [2250, 3500],
+            [500, 2000]
         ],
         chargeTimes: [
             [2250, 4000],
@@ -93,20 +95,22 @@ const dragon1Stats = {
             [1750, 3500],
             [500, 2000],
             [1500, 3000],
-            [500, 1000]
+            [500, 1000],
+            [2000, 4000],
+            [1000, 5000]
         ],
-        shootingDelays: [2500, 2500, 2500, 2500, 2100, 2100, 2500, 1600, 2500, 2000, 3500, 350, 2000, 3500, 2500, 1800, 3500, 0, 2200, 2500, 1500, 2750, 2800],
-        fireDmg: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1],
-        fireHealth: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 0, 1, 3, 1, 3, 3]
+        shootingDelays: [2500, 2500, 2500, 2500, 2100, 2100, 2500, 1600, 2500, 2000, 3500, 350, 2000, 3500, 2500, 1800, 3500, 0, 2200, 2500, 1500, 2750, 2800, 2500, 2000],
+        fireDmg: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1],
+        fireHealth: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 0, 1, 3, 1, 3, 3, 3, 3]
 }
 const dragon2Stats = {
     zoneAbility: true,
-    baseSpeeds: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.28, 0.222, 0.11, 0.2, 0.08, 0, 0, 0.1, 0.16],
-    xMultipliers: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    baseSpeeds: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.28, 0.222, 0.11, 0.2, 0.08, 0, 0, 0.1, 0.16, 0, 0.084],
+    xMultipliers: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     facing: -1,
     rewards: generateDragon2Rewards(),
-        maxHp: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 40, 38, 52, 68, 0, 0, 42, 46],
-        sizeMultipliers: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.8, 1, 0.8, 1, 0.8, 1, 1, 1, 0.75],
+        maxHp: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 40, 38, 52, 68, 0, 0, 42, 46, 0, 100],
+        sizeMultipliers: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.8, 1, 0.8, 1, 0.8, 1, 1, 1, 0.75, 0, 0.8],
         restTimes: [
             [0, 0],
             [0, 0],
@@ -130,7 +134,9 @@ const dragon2Stats = {
             [0, 0],
             [0, 0],
             [3500, 6000],
-            [0, 4000]
+            [0, 4000],
+            [0, 0],
+            [0, 0]
         ],
         chargeTimes: [
             [0, 0],
@@ -155,11 +161,13 @@ const dragon2Stats = {
             [0, 0],
             [0, 0],
             [3000, 5000],
-            [800, 8000]
+            [800, 8000],
+            [0, 0],
+            [500, 1000]
         ],
-        shootingDelays: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3000, 2250, 2500, 0, 3300, 0, 0, 2250, 7600],
-        fireDmg: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 0, 0, 1, 1],
-        fireHealth: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 0, 0, 3, 1]
+        shootingDelays: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3000, 2250, 2500, 0, 3300, 0, 0, 2250, 7600, 0, 2750],
+        fireDmg: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1],
+        fireHealth: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 0, 0, 3, 1, 0, 1]
 }
 const dragon = new Dragon(dragonSpawnX, dragonSpawnY, dragon1Stats);
 const dragon2 = new Dragon(dragon2SpawnX, dragon2SpawnY, dragon2Stats);
@@ -550,7 +558,7 @@ let chosen = [];
 let upgradeHoverIndex = -1;
 
 // let level = Math.floor(Math.random() * 19) + 1;
-let level = 1;
+let level = 25;
 
 function getActiveDragons() {
     return (level >= 15 && level <= 19) || (level >= 22 && level <= 23) || level == 25 ? [dragon, dragon2] : [dragon];
@@ -738,6 +746,15 @@ function update(deltaTime) {
         return;
     } 
     //console.log(explosions);
+    if (level == 25) {
+        dragon.updateLevel25Ability(deltaTime);
+    }
+    const level25PhaseTwo = level == 25 && dragon.level25PhaseTwo;
+    const level25SoloMode = level == 25 && dragon.alive !== dragon2.alive;
+    cloud.rainEnabled = level != 25 || level25PhaseTwo || level25SoloMode;
+    cloud.rainSpawnMultiplier = level25PhaseTwo && !level25SoloMode ? 0.5 : 1;
+    cloud.lightningDisabled = level25PhaseTwo && !level25SoloMode;
+    cloud.level25SurvivorMode = level25SoloMode;
     if (level >= 2) {
         cloud.update(deltaTime, mapWidth, mapHeight, canvas, BASEMAPWIDTH, BASEMAPHEIGHT, level);
         cloud.collisionHandler(player, mapWidth, mapHeight, getActiveDragons());
@@ -831,7 +848,7 @@ function update(deltaTime) {
             if (hitDragon) {
                 hitDragon.takeDamage(fireball.damage);
                 if (fireball.ice && hitDragon.hp > 0) {
-                    hitDragon.freeze(1000);
+                    hitDragon.freeze(fireball.super ? 5000 : 1000);
                 }
                 const knockbackAmount = fireball.super
                     ? 0.0375 / Math.pow(hitDragon.sizeMultiplier, 4)
@@ -878,7 +895,7 @@ function update(deltaTime) {
                         player.fireShield.reflectsFire &&
                         player.facing * fireballHorizontalDirection < 0;
                     if (player.fireShield.alive && player.facing * fireballHorizontalDirection < 0) {
-                        player.fireShield.hp -= 5;
+                        player.fireShield.hp -= 10;
                         if (player.fireShield.hp <= 0) {
                             player.fireShield.alive = false;
                             player.fireShield.reflectsFire = false;
@@ -905,7 +922,7 @@ function update(deltaTime) {
                     } else if (fireball.water) {
                         explosions.push(new Explosion(waterExplosionX, fireball.y - fireball.height / 8, "images/fireexplosionwater.png", basicExplosion.BASEIMAGEWIDTH, basicExplosion.BASEIMAGEHEIGHT, 250, waterExplosionScale));
                     } else {
-                        explosions.push(new Explosion(player.x - 0.3, player.y - 0.3, fireExplosion.src, fireExplosion.BASEIMAGEWIDTH, fireExplosion.BASEIMAGEHEIGHT, 400, 10));
+                        explosions.push(new Explosion(player.x - 0.3, player.y - 0.3, fireExplosion.src, basicExplosion.BASEIMAGEWIDTH, basicExplosion.BASEIMAGEHEIGHT, 250, 10));
                     }
                     dragon.fireballs.splice(i, 1);
                 }
@@ -916,7 +933,8 @@ function update(deltaTime) {
                     bullet.health -= Math.max(fireball.damage, 2);
                     fireball.health -= bullet.damage;
                     if (fireball.health <= 0) {
-                        explosions.push(new Explosion(fireball.x + fireball.width / 2, fireball.y - fireball.height / 8, "images/bulExplosionice.png", projExplosion.BASEIMAGEWIDTH, projExplosion.BASEIMAGEHEIGHT, 250, 10));
+                        const explosionSrc = fireball.ice ? "images/bulExplosionice.png" : projExplosion.src;
+                        explosions.push(new Explosion(fireball.x + fireball.width / 2, fireball.y - fireball.height / 8, explosionSrc, basicExplosion.BASEIMAGEWIDTH, basicExplosion.BASEIMAGEHEIGHT, 250, 10));
                         dragon.fireballs.splice(i, 1);
                     } 
                     const bulletExplosionX = fireball.water ? waterExplosionX : bullet.x;
@@ -1789,7 +1807,7 @@ function reset(isLevelCleared) {
     const dragon2WasAlive = dragon2.alive;
     player.imageWidth = player.BASEIMGWIDTH;
     player.imageHeight = player.BASEIMGHEIGHT;
-    player.baseShootingDelay = level < 20 ? 9 : 900;
+    // player.baseShootingDelay = level < 20 ? 9 : 900;
     if (level >= 15) {
         playerSpawnX = 0.46;
         playerSpawnY = 0.46;
@@ -1803,7 +1821,7 @@ function reset(isLevelCleared) {
         dragonSpawnX = 0;
         dragon2SpawnX = 0.1;
     }
-    if (level >= 20 && level <= 21) {
+    if (level >= 20 && level <= 21 || level == 24) {
         playerSpawnX = 0.74;
         playerSpawnY = 0.4;
         dragonSpawnX = 0.1;
@@ -1918,9 +1936,15 @@ function reset(isLevelCleared) {
     cloud.iceSpawnTimer = 0;
     cloud.raindrops = [];
     cloud.rainSpawnTimer = 0;
+    cloud.rainEnabled = level != 25;
+    cloud.rainSpawnMultiplier = 1;
+    cloud.appliedRainSpawnMultiplier = 1;
+    cloud.lightningDisabled = false;
+    cloud.level25SurvivorMode = false;
+    cloud.appliedLevel25SurvivorMode = false;
     if (level == 8) {
         cloud.strikeInterval = Math.random() * 1000 + 600;
-    } else if (level >= 10 && level <= 12) {
+    } else if (level >= 10 && level <= 12 || level == 23) {
         cloud.strikeInterval = Math.random() * 15000 + 9000;
     } else if (level >= 20) {
         cloud.strikeInterval = Math.random() * 3000 + 2000;
@@ -1972,6 +1996,7 @@ function reset(isLevelCleared) {
     dragon.xMultiplier = dragon.xMultipliers[dragon.hpChooser];
     dragon.moveMultiplier = 1;
     dragon.fireRateMultiplier = 1;
+    dragon.abilityShootingDelayMultiplier = 1;
     dragon.ltnInvinc = false;
     dragon.freezeTimer = 0;
     dragon.isFrozen = false;
@@ -1983,6 +2008,9 @@ function reset(isLevelCleared) {
     dragon.spawnCooldown = 0;
     dragon.abilityMovingToPlayer = false;
     dragon.abilityFireballShot = false;
+    dragon.level25PhaseTwo = false;
+    dragon.level25SharedDisabled = false;
+    dragon.level25SuperFireball = null;
     explosions.splice(0, explosions.length);
     if (level >= 20) {
         dragon.waterActive = true;
@@ -2004,9 +2032,12 @@ function reset(isLevelCleared) {
     } else {
         dragon.homingFireballActive = false;
     }
-    if (level == 4 || level == 9 || level == 14 || level == 19) {
+    if (level == 4 || level == 9 || level == 14 || level == 19 || level >= 24) {
         dragon.boss = true;
-        dragon.bossMultiplier = level == 4 ? 1.2 : level == 19 ? 1 : 0.8;
+        dragon.bossMultiplier = (level == 4 || level == 24) ? 1.2 : level == 19 || level == 25 ? 1 : 0.8;
+        if (level >= 24) {
+            dragon.meteoriteDamage = 3;
+        }
     } else {
         dragon.boss = false;
         dragon.bossMultiplier = 1;
@@ -2033,6 +2064,7 @@ function reset(isLevelCleared) {
     dragon2.charging = false;
     dragon2.moveTime = 0;
     dragon2.abilitySpeedMultiplier = 1;
+    dragon2.abilityShootingDelayMultiplier = 1;
     dragon2.fireballs = [];
     dragon2.meteorites = [];
     dragon2.shootingTime = 0;
@@ -2054,9 +2086,13 @@ function reset(isLevelCleared) {
     dragon2.spawnCooldown = dragon2.spawnTime;
     dragon2.abilityMovingToPlayer = false;
     dragon2.abilityFireballShot = false;
+    dragon2.level25PhaseTwo = false;
+    dragon2.level25SharedDisabled = false;
+    dragon2.level25SuperFireball = null;
     dragon2.collected = false;
     dragon2.iceActive = level == 22;
     dragon2.homingFireballActive = level == 23;
+    dragon2.waterActive = false;
     dragon2.zoneAbilityActive = false;
     dragon2.zoneRadius = 0;
     dragon2.zoneX = 0;
@@ -2065,7 +2101,7 @@ function reset(isLevelCleared) {
     dragon2.abilityDuration = 0;
     dragon2.cooldownTime = Math.random() * 12500 + 15000;
     dragon2.durationTime = Math.random() * 10000 + 8000;
-    dragon2.boss = level == 19;
+    dragon2.boss = level == 19 || level == 25;
     dragon2.bossMultiplier = 1;
     dragon2.facing = dragon2Stats.facing;
     dragon2.restTime = dragon2.getRandomRange(dragon2.restTimes[dragon2.hpChooser]);
