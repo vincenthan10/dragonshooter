@@ -40,6 +40,12 @@ export default class Cloud {
         this.rainSpawnTimer = 0;
         this.raindrops = [];
         this.rainDamage = 1;
+        this.rainEnabled = true;
+        this.rainSpawnMultiplier = 1;
+        this.appliedRainSpawnMultiplier = 1;
+        this.lightningDisabled = false;
+        this.level25SurvivorMode = false;
+        this.appliedLevel25SurvivorMode = false;
     }
 
     draw(ctx, mapWidth, mapHeight, baseWidth, baseHeight) {
@@ -74,6 +80,18 @@ export default class Cloud {
     }
 
     update(deltaTime, mapWidth, mapHeight, canvas, baseWidth, baseHeight, level) {
+        if (this.rainSpawnMultiplier !== this.appliedRainSpawnMultiplier) {
+            this.rainSpawnTime *= this.rainSpawnMultiplier / this.appliedRainSpawnMultiplier;
+            this.appliedRainSpawnMultiplier = this.rainSpawnMultiplier;
+        }
+        if (level == 25 && this.level25SurvivorMode !== this.appliedLevel25SurvivorMode) {
+            if (this.level25SurvivorMode) {
+                this.strikeInterval = Math.random() * 5000 + 3000;
+                this.strikeTime = Math.random() * 230 + 230;
+                this.strikeTimer = 0;
+            }
+            this.appliedLevel25SurvivorMode = this.level25SurvivorMode;
+        }
         this.imageWidth = this.BASEIMGWIDTH * (mapWidth / baseWidth);
         this.imageHeight = this.BASEIMGHEIGHT * (mapHeight / baseHeight);
         this.width = this.imageWidth / mapWidth;
@@ -83,10 +101,20 @@ export default class Cloud {
         });
         this.reflectedLightning = this.reflectedLightning.filter(bolt => bolt.remainingTime > 0);
 
-        if (!this.warningActive && !this.lightningActive) {
-            this.strikeTimer += deltaTime;
+        if (this.lightningDisabled) {
+            this.warningActive = false;
+            this.lightningActive = false;
+            this.warningTimer = 0;
+            this.lightningTimer = 0;
+            this.reflectedLightning = [];
+        }
 
-            if (this.strikeTimer >= this.strikeInterval) {
+        if (!this.warningActive && !this.lightningActive) {
+            if (!this.lightningDisabled) {
+                this.strikeTimer += deltaTime;
+            }
+
+            if (!this.lightningDisabled && this.strikeTimer >= this.strikeInterval) {
                 this.strikeTimer = 0;
                 this.strikePosition = Math.random() * mapWidth * 0.90 + mapWidth * 0.05;
                 this.warningActive = true;
@@ -122,11 +150,11 @@ export default class Cloud {
                     this.strikeInterval /= 8;
                 } else if ((level >= 10 && level <= 12) || level == 14 || level == 23) {
                     this.strikeInterval *= 3;
-                } else if (level >= 20) {
+                } else if ((level >= 20 && level < 25) || (level == 25 && this.level25SurvivorMode)) {
                     this.strikeInterval /= 1.5;
                 }
                 this.strikeTime = Math.random() * 230 + 230;
-                if (level >= 20) {
+                if ((level >= 20 && level < 25) || (level == 25 && this.level25SurvivorMode)) {
                     this.strikeTime *= 1.5;
                 }
             }
@@ -139,14 +167,19 @@ export default class Cloud {
             }
         }
 
-        this.raindrops.forEach(raindrop => raindrop.update(deltaTime, mapWidth, mapHeight, baseWidth, baseHeight));
-        for (let i = this.raindrops.length - 1; i >= 0; i--) {
-            if (this.raindrops[i].y >= 2) {
-                this.raindrops.splice(i, 1);
+        if (level == 25 && !this.rainEnabled) {
+            this.raindrops = [];
+            this.rainSpawnTimer = 0;
+        } else {
+            this.raindrops.forEach(raindrop => raindrop.update(deltaTime, mapWidth, mapHeight, baseWidth, baseHeight));
+            for (let i = this.raindrops.length - 1; i >= 0; i--) {
+                if (this.raindrops[i].y >= 2) {
+                    this.raindrops.splice(i, 1);
+                }
             }
         }
 
-        if ((level >= 10 && level <= 14) || level == 23) {
+        if ((level >= 10 && level <= 14) || level == 23 || level == 24) {
             this.iceSpawnTimer += deltaTime;
             if (this.iceSpawnTimer >= this.iceSpawnTime) {
                 this.ices.push(new Ice(Math.random() * 0.92 + 0.04, -0.1, this.iceDamage));
@@ -161,12 +194,12 @@ export default class Cloud {
             }
         }
 
-        if (level >= 20) {
+        if (level >= 20 && (level != 25 || this.rainEnabled)) {
             this.rainSpawnTimer += deltaTime;
             if (this.rainSpawnTimer >= this.rainSpawnTime) {
                 this.raindrops.push(new Raindrop(Math.random() * 0.94 + 0.03, -0.1, this.rainDamage));
                 this.rainSpawnTimer = 0;
-                this.rainSpawnTime = Math.random() * 120 + 400;
+                this.rainSpawnTime = (Math.random() * 120 + 400) * this.rainSpawnMultiplier;
                 if (level == 21) {
                     this.rainSpawnTime /= 2;
                 }
