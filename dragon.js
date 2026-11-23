@@ -19,6 +19,7 @@ export default class Dragon {
         this.yMultiplier = 1.2;
         this.speedMultiplier = 1;
         this.abilitySpeedMultiplier = 1;
+        this.abilityShootingDelayMultiplier = 1;
         this.rainSpeedBoosts = [];
         this.facing = stats.facing // - = left, + = right
         this.rewards = stats.rewards;
@@ -95,6 +96,9 @@ export default class Dragon {
         this.durationTime = Math.random() * 10000 + 8000;
         this.abilityFireballShot = false;
         this.abilityMovingToPlayer = false;
+        this.level25PhaseTwo = false;
+        this.level25SharedDisabled = false;
+        this.level25SuperFireball = null;
         this.spawnTime = Math.random() * 250 + 600;
         this.spawnCooldown = this.spawnTime;
         this.spawnPosition = 0;
@@ -249,7 +253,13 @@ export default class Dragon {
         }
 
         if (this.alive) {
-            const hasZoneAbility = this.zoneAbility && (level == 18 || level == 19);
+            const level25Partner = this.primaryDragon || this.secondaryDragon;
+            const level25BothAlive = level == 25 && level25Partner && level25Partner.alive;
+            const level25Dragon1Solo = level == 25 && !this.primaryDragon &&
+                this.secondaryDragon && !this.secondaryDragon.alive;
+            const level25Dragon2Solo = level == 25 && this.primaryDragon && !this.primaryDragon.alive;
+            const hasZoneAbility = this.zoneAbility &&
+                (level == 18 || level == 19 || level25Dragon2Solo);
             if (hasZoneAbility) {
                 if (!this.zoneAbilityActive) {
                     this.abilityCooldown += deltaTime;
@@ -282,15 +292,23 @@ export default class Dragon {
                 }
             }
 
-            if (this.boss && !(this.zoneAbility && level == 19)) {
+            if (this.boss && !(this.zoneAbility && (level == 19 || level25Dragon2Solo))) {
                 if (level == 4) {
                     this.bossMultiplier = 1.2;
-                } else if (level == 19) {
+                } else if (level == 24) {
+                    this.bossMultiplier = 1.25;
+                } else if (level == 19 || level == 25) {
                     this.bossMultiplier = 1;
                 } else {
                     this.bossMultiplier = 0.8;
                 }
-                if (level != 14) {
+                if (level25BothAlive) {
+                    const abilityOwner = this.primaryDragon || this;
+                    this.warningActive = abilityOwner.warningActive;
+                    this.abilityActive = abilityOwner.abilityActive;
+                    this.abilityMovingToPlayer = abilityOwner.abilityMovingToPlayer;
+                    this.level25PhaseTwo = abilityOwner.level25PhaseTwo;
+                } else if (level != 14) {
                     if (!this.warningActive && !this.abilityActive) {
                         this.abilityCooldown += deltaTime;
                         
@@ -425,12 +443,15 @@ export default class Dragon {
                 this.bossMultiplier = 1;
             }
             if (this.warningActive || this.abilityActive) {
-                if (level == 9) {   
+                if (level == 9 || level25Dragon1Solo) {
                     this.abilitySpeedMultiplier = 0.75;
+                } else if (level == 24) {
+                    this.abilitySpeedMultiplier = 0.75;
+                    this.abilityShootingDelayMultiplier = 1.25;
                 } else if (level == 14) {
                     this.abilitySpeedMultiplier = this.abilityMovingToPlayer ? 1.4 : 1.6;
                 }
-                this.shooting = false;
+                this.shooting = level == 24 || (level == 25 && this.level25PhaseTwo);
                 if (level == 4 || level == 19) {
                     this.charging = false;
                 }
@@ -445,8 +466,13 @@ export default class Dragon {
             const shootingPhaseMultiplier = this.phase == 1 ? 1 : this.phase == 2 ? 0.9 : 0.7;
             const dragon2Enraged = (level == 19 || level == 23) && !this.burstShooting &&
                 this.primaryDragon && !this.primaryDragon.alive;
+            const level25ShootingDelayMultiplier = level25Dragon1Solo ? 2.5
+                : level25Dragon2Solo ? 1.5
+                : level == 25 && this.primaryDragon && this.level25PhaseTwo ? 2
+                : 1;
             this.shootingDelay = this.shootingDelays[this.hpChooser] * shootingPhaseMultiplier *
-                this.fireRateMultiplier / this.bossMultiplier * (dragon2Enraged ? 1 / 2 : 1);
+                this.fireRateMultiplier * this.abilityShootingDelayMultiplier / this.bossMultiplier *
+                (dragon2Enraged ? 1 / 2 : 1) * level25ShootingDelayMultiplier;
             this.baseSpeed = this.baseSpeeds[this.hpChooser] * (this.phase == 1 ? 1 : this.phase == 2 ? 1.1 : 1.3) * (dragon2Enraged && level == 23 ? 1.5 : 1);
             if (level == 19 && this.burstShooting && this.secondaryDragon && !this.secondaryDragon.alive) {
                 this.baseSpeed *= 2;
@@ -459,6 +485,11 @@ export default class Dragon {
             } else if (level == 23 && this.secondaryDragon && !this.secondaryDragon.alive) {
                 this.baseSpeed *= 1.25;
             }
+            if (level == 25 && this.level25PhaseTwo) {
+                const phaseSpeedMultiplier = this.phase == 1 ? 1 : this.phase == 2 ? 1.1 : 1.3;
+                const rainSpeedMultiplier = Math.pow(1.05, this.rainSpeedBoosts.length);
+                this.baseSpeed = 0.186 * phaseSpeedMultiplier * this.bossMultiplier * rainSpeedMultiplier;
+            }
             this.xMultiplier = this.xMultipliers[this.hpChooser];
             if (this.zoneAbilityActive) {
                 const dx = target.x + target.width / 2 - this.x - this.width / 2;
@@ -470,7 +501,9 @@ export default class Dragon {
                     this.facing = this.dirX > 0 ? 1 : -1;
                 }
                 const zoneChaseMultiplier = level == 19 ? 1 : 0.5;
-                this.effectiveSpeed = this.baseSpeed * this.speedMultiplier * this.abilitySpeedMultiplier * zoneChaseMultiplier;
+                const level25ZoneChaseMultiplier = level25Dragon2Solo ? 1 : zoneChaseMultiplier;
+                this.effectiveSpeed = this.baseSpeed * this.speedMultiplier * this.abilitySpeedMultiplier *
+                    level25ZoneChaseMultiplier;
                 this.moveWithBoundaryBounce(deltaTime, level);
             }
             if (this.hpChooser == 5) {
@@ -479,7 +512,8 @@ export default class Dragon {
             const waitingForFirstDragon = level == 17 && !this.burstShooting &&
                 this.primaryDragon && this.primaryDragon.alive;
             if (level != 18 && !this.isFrozen && this.shooting && !waitingForFirstDragon) {
-                if (level == 17 && this.burstShooting && this.burstShotsRemaining > 0) {
+                if (((level == 17 && this.burstShooting) || level25Dragon1Solo) &&
+                    this.burstShotsRemaining > 0) {
                     this.burstShotTimer += deltaTime;
                     while (this.burstShotTimer >= 600 && this.burstShotsRemaining > 0) {
                         this.shootFireball(level);
@@ -495,12 +529,15 @@ export default class Dragon {
                 }
             }
             this.moveTime += deltaTime;
-            if (!this.zoneAbilityActive && !this.charging && ((!this.warningActive && !this.abilityActive) || level == 9) && this.moveTime >= this.restTime) {
+            if (!this.zoneAbilityActive && !this.charging &&
+                ((!this.warningActive && !this.abilityActive) || level == 9 || level25Dragon1Solo ||
+                    level == 24 || (level == 25 && this.level25PhaseTwo)) &&
+                this.moveTime >= this.restTime) {
                 const chargeRange = this.chargeTimes[this.hpChooser];
                 const chargePhaseMultiplier = this.phase == 1 ? 1 : this.phase == 2 ? 1.05 : 1.15;
                 this.chargeTime = this.getRandomRange(chargeRange) * chargePhaseMultiplier * this.bossMultiplier;
 
-                if (level == 18 || (level == 23 && this.primaryDragon)) {
+                if (level == 18 || (level == 23 && this.primaryDragon) || (level == 25 && this.level25PhaseTwo)) {
                     const angle = Math.random() * Math.PI * 2;
                     this.dirX = Math.cos(angle);
                     this.dirY = Math.sin(angle);
@@ -549,6 +586,148 @@ export default class Dragon {
 
     }
 
+    updateLevel25Ability(deltaTime) {
+        const dragon2 = this.secondaryDragon;
+        if (!this.alive || !dragon2 || !dragon2.alive) {
+            if (!this.level25SharedDisabled) {
+                this.level25SharedDisabled = true;
+                for (const currentDragon of [this, dragon2]) {
+                    if (!currentDragon) {
+                        continue;
+                    }
+                    currentDragon.abilityActive = false;
+                    currentDragon.warningActive = false;
+                    currentDragon.abilityWarning = 0;
+                    currentDragon.abilityCooldown = 0;
+                    currentDragon.abilityDuration = 0;
+                    currentDragon.abilityMovingToPlayer = false;
+                    currentDragon.level25PhaseTwo = false;
+                    currentDragon.abilityFireballShot = false;
+                    currentDragon.level25SuperFireball = null;
+                    currentDragon.charging = false;
+                    currentDragon.zoneAbilityActive = false;
+                    currentDragon.zoneRadius = 0;
+                    currentDragon.waterActive = false;
+                    currentDragon.spawnCooldown = 0;
+                    currentDragon.burstShotsRemaining = 0;
+                    currentDragon.burstShotTimer = 0;
+                    currentDragon.shootingTime = 0;
+                    currentDragon.durationTime = Math.random() * 10000 + 8000;
+                }
+            }
+            return;
+        }
+
+        this.level25SharedDisabled = false;
+        this.warningActive = false;
+        if (!this.warningActive && !this.abilityActive) {
+            this.abilityCooldown += deltaTime;
+            if (this.abilityCooldown >= this.cooldownTime) {
+                this.abilityActive = true;
+                this.abilityCooldown = 0;
+                this.abilityWarning = 0;
+                this.cooldownTime = Math.random() * 12500 + 15000;
+                this.abilityMovingToPlayer = false;
+                this.abilityDuration = 0;
+                this.charging = false;
+                this.moveTime = 0;
+                if (dragon2) {
+                    dragon2.charging = false;
+                    dragon2.moveTime = 0;
+                    dragon2.abilityFireballShot = false;
+                    dragon2.level25SuperFireball = null;
+                }
+            }
+        }
+
+        if (this.abilityActive && this.abilityMovingToPlayer) {
+            this.abilityDuration += deltaTime;
+            if (this.abilityDuration >= this.durationTime) {
+                this.abilityActive = false;
+                this.abilityMovingToPlayer = false;
+                this.abilityDuration = 0;
+                this.warningActive = false;
+                this.charging = false;
+                if (dragon2) {
+                    dragon2.charging = false;
+                    dragon2.waterActive = false;
+                }
+            }
+        }
+
+        if (this.abilityActive && !this.abilityMovingToPlayer && dragon2 && dragon2.abilityFireballShot) {
+            const superFireball = dragon2.level25SuperFireball;
+            if (!superFireball || !dragon2.fireballs.includes(superFireball) ||
+                superFireball.health <= 0 || superFireball.x >= 0.85) {
+                this.abilityMovingToPlayer = true;
+                this.abilityDuration = 0;
+                this.durationTime = Math.random() * 12000 + 12000;
+                this.charging = false;
+                this.moveTime = 0;
+                this.restTime = 0;
+                dragon2.charging = false;
+                dragon2.moveTime = 0;
+                dragon2.restTime = 0;
+            }
+        }
+
+        this.level25PhaseTwo = this.abilityActive && this.abilityMovingToPlayer;
+        if (dragon2) {
+            dragon2.warningActive = this.warningActive;
+            dragon2.abilityActive = this.abilityActive;
+            dragon2.abilityMovingToPlayer = this.abilityMovingToPlayer;
+            dragon2.abilityDuration = this.abilityDuration;
+            dragon2.level25PhaseTwo = this.level25PhaseTwo;
+            dragon2.waterActive = this.level25PhaseTwo;
+        }
+
+        if (this.abilityActive && !this.level25PhaseTwo) {
+            if (this.alive && this.freezeTimer <= 0) {
+                this.updateLevel25PhaseOne(deltaTime, 25, false);
+            }
+            if (dragon2 && dragon2.alive && dragon2.freezeTimer <= 0) {
+                dragon2.updateLevel25PhaseOne(deltaTime, 25, true);
+            }
+        }
+    }
+
+    updateLevel25PhaseOne(deltaTime, level, shootSuperFireball) {
+        this.charging = false;
+        if (shootSuperFireball && this.abilityFireballShot) {
+            return;
+        }
+
+        const targetX = -this.width / 2;
+        const targetY = 0.5 - this.height / 3;
+        const dx = targetX - this.x;
+        const dy = targetY - this.y;
+        const distance = Math.hypot(dx, dy);
+        if (distance <= 0.05) {
+            this.x = targetX;
+            this.y = targetY;
+            this.facing = 1;
+            this.charging = false;
+            this.effectiveSpeed = 0;
+            if (shootSuperFireball) {
+                this.level25SuperFireball = this.shootSuperFireball(level);
+                this.abilityFireballShot = true;
+            }
+            return;
+        }
+
+        this.dirX = dx / distance;
+        this.dirY = dy / distance;
+        this.facing = this.dirX > 0 ? 1 : -1;
+        const phaseSpeedMultiplier = this.phase == 1 ? 1 : this.phase == 2 ? 1.1 : 1.3;
+        const rainSpeedMultiplier = Math.pow(1.05, this.rainSpeedBoosts.length);
+        this.effectiveSpeed = 0.186 * phaseSpeedMultiplier * this.speedMultiplier *
+            this.abilitySpeedMultiplier * this.bossMultiplier * rainSpeedMultiplier;
+        const movementDistance = this.effectiveSpeed * deltaTime / 1000;
+        const movementRatio = Math.min(1, movementDistance / distance);
+        this.x += dx * movementRatio;
+        this.y += dy * movementRatio;
+    }
+
     getRandomRange(range) {
         if (!Array.isArray(range) || range.length < 2) {
             return 0;
@@ -559,9 +738,10 @@ export default class Dragon {
 
     moveWithBoundaryBounce(deltaTime, level) {
         const isLevel23Dragon2 = level == 23 && this.primaryDragon;
-        if (level == 18 || isLevel23Dragon2) {
+        const isLevel25PhaseTwo = level == 25 && this.level25PhaseTwo;
+        if (level == 18 || isLevel23Dragon2 || isLevel25PhaseTwo) {
             const minX = -0.1;
-            const maxX = 1.1 - this.width;
+            const maxX = isLevel25PhaseTwo ? 0.95 - this.width : 1.1 - this.width;
 
             if (this.x <= minX && this.dirX * this.xMultiplier < 0) {
                 this.dirX = Math.abs(this.dirX);
@@ -571,7 +751,7 @@ export default class Dragon {
                 this.facing = this.dirX * this.xMultiplier > 0 ? 1 : -1;
             }
         }
-        if (level == 18 || level == 21 || isLevel23Dragon2) {
+        if (level == 18 || level == 21 || isLevel23Dragon2 || isLevel25PhaseTwo) {
             const minY = level == 18 ? -0.1 : 0.1;
             const maxY = level == 21 ? 0.9 : 1.1 - this.height;
             if (this.y <= minY && this.dirY * this.yMultiplier < 0) {
@@ -587,9 +767,9 @@ export default class Dragon {
         this.x += movementX;
         this.y += movementY;
 
-        if (level == 18 || isLevel23Dragon2) {
+        if (level == 18 || isLevel23Dragon2 || isLevel25PhaseTwo) {
             const minX = -0.1;
-            const maxX = 1.1 - this.width;
+            const maxX = isLevel25PhaseTwo ? 0.95 - this.width : 1.1 - this.width;
             if (this.x < minX) {
                 this.x = minX;
                 this.dirX = Math.abs(this.dirX);
@@ -600,7 +780,7 @@ export default class Dragon {
                 this.facing = this.dirX * this.xMultiplier > 0 ? 1 : -1;
             }
         }
-        if (level == 18 || level == 21 || isLevel23Dragon2) {
+        if (level == 18 || level == 21 || isLevel23Dragon2 || isLevel25PhaseTwo) {
             const minY = level == 18 ? -0.1 : 0.1;
             const maxY = level == 21 ? 0.9 : 1.1 - this.height;
             if (this.y < minY) {
@@ -669,7 +849,18 @@ export default class Dragon {
     }
 
     shoot(level) {
-        if (level == 17 && this.burstShooting) {
+        if (level == 25 && this.primaryDragon) {
+            if (this.level25PhaseTwo || !this.primaryDragon.alive) {
+                this.shootFireball(level);
+            } else if (!this.abilityActive && !this.warningActive) {
+                this.shootFireball(level);
+                this.shootFireball(level);
+            }
+            return;
+        }
+        const level25Dragon1Solo = level == 25 && !this.primaryDragon &&
+            this.secondaryDragon && !this.secondaryDragon.alive;
+        if ((level == 17 && this.burstShooting) || level25Dragon1Solo) {
             const numFireballs = Math.floor(Math.random() * 4) + 2;
             this.burstShotsRemaining = numFireballs - 1;
             this.burstShotTimer = 0;
@@ -684,12 +875,19 @@ export default class Dragon {
     }
 
     shootFireball(level) {
-        const usesRandomFireballEffects = level == 17 || (level == 19 && this.burstShooting);
-        const water = level == 21 || (this.waterActive && Math.random() < 1 / 5);
-        const ice = level == 22 && this.iceActive
+        const level25PhaseTwo = level == 25 && this.primaryDragon && this.level25PhaseTwo;
+        const level25Dragon2Solo = level == 25 && this.primaryDragon && !this.primaryDragon.alive;
+        const usesRandomFireballEffects = level == 17 || (level == 19 && this.burstShooting) || level >= 24;
+        const water = level == 21 || level25Dragon2Solo ||
+            (this.waterActive && Math.random() < 1 / 5);
+        const ice = level == 25 && this.primaryDragon
+            ? false
+            : level == 22 && this.iceActive
             ? !water
             : usesRandomFireballEffects && !water ? Math.random() < 1 / 3 : this.iceActive;
-        const homing = usesRandomFireballEffects ? Math.random() < 1 / 19 : this.homingFireballActive;
+        const homing = level == 25 && this.primaryDragon
+            ? level25PhaseTwo || level25Dragon2Solo
+            : usesRandomFireballEffects ? Math.random() < 1 / 19 : this.homingFireballActive;
         if (this.facing < 0) {
             this.fireballs.push(new Fireball(this.x, this.y + 0.075, -1, this.fireDmg[level - 1], this.sizeMultiplier * this.bossMultiplier, water ? 1 : this.fireHealth[level - 1], false, ice, water, homing, this.player));
         } else {
@@ -699,11 +897,12 @@ export default class Dragon {
 
     shootSuperFireball(level) {
         let fireball = null;
+        const ice = level == 25 ? Math.random() < 1 / 3 : this.iceActive;
         if (this.facing < 0) {
-            fireball = new Fireball(this.x + 0.99, this.y - 0.3, -1, this.fireDmg[level - 1], this.sizeMultiplier * this.bossMultiplier * 35, 30, true, this.iceActive, this.waterActive, false, this.player);
+            fireball = new Fireball(this.x + 0.99, this.y - 0.3, -1, this.fireDmg[level - 1] * 5, this.sizeMultiplier * this.bossMultiplier * 35, 30, true, ice, this.waterActive, false, this.player);
             this.fireballs.push(fireball);
         } else {
-            fireball = new Fireball(this.x + this.width - 0.99, this.y - 0.3, 1, this.fireDmg[level - 1], this.sizeMultiplier * this.bossMultiplier * 35, 30, true, this.iceActive, this.waterActive, false, this.player);
+            fireball = new Fireball(this.x + this.width - 0.99, this.y - 0.3, 1, this.fireDmg[level - 1] * 5, this.sizeMultiplier * this.bossMultiplier * 35, 30, true, ice, this.waterActive, false, this.player);
             this.fireballs.push(fireball);
         }
         return fireball;
