@@ -29,6 +29,7 @@ export default class Dragon {
         this.phase = 1;
         this.alive = true;
         this.fading = false;
+        this.spearDamageTaken = 0;
         this.boss = false;
         this.bossMultiplier = 1;
 
@@ -599,6 +600,7 @@ export default class Dragon {
                     currentDragon.warningActive = false;
                     currentDragon.abilityWarning = 0;
                     currentDragon.abilityCooldown = 0;
+                    currentDragon.cooldownTime = Math.random() * 12500 + 15000;
                     currentDragon.abilityDuration = 0;
                     currentDragon.abilityMovingToPlayer = false;
                     currentDragon.level25PhaseTwo = false;
@@ -626,7 +628,7 @@ export default class Dragon {
                 this.abilityActive = true;
                 this.abilityCooldown = 0;
                 this.abilityWarning = 0;
-                this.cooldownTime = Math.random() * 12500 + 15000;
+                this.cooldownTime = Math.random() * 15000 + 25000;
                 this.abilityMovingToPlayer = false;
                 this.abilityDuration = 0;
                 this.charging = false;
@@ -720,7 +722,7 @@ export default class Dragon {
         this.facing = this.dirX > 0 ? 1 : -1;
         const phaseSpeedMultiplier = this.phase == 1 ? 1 : this.phase == 2 ? 1.1 : 1.3;
         const rainSpeedMultiplier = Math.pow(1.05, this.rainSpeedBoosts.length);
-        this.effectiveSpeed = 0.186 * phaseSpeedMultiplier * this.speedMultiplier *
+        this.effectiveSpeed = 0.14 * phaseSpeedMultiplier * this.speedMultiplier *
             this.abilitySpeedMultiplier * this.bossMultiplier * rainSpeedMultiplier;
         const movementDistance = this.effectiveSpeed * deltaTime / 1000;
         const movementRatio = Math.min(1, movementDistance / distance);
@@ -888,21 +890,25 @@ export default class Dragon {
         const homing = level == 25 && this.primaryDragon
             ? level25PhaseTwo || level25Dragon2Solo
             : usesRandomFireballEffects ? Math.random() < 1 / 19 : this.homingFireballActive;
+        const level25Dragon1Solo = level == 25 && !this.primaryDragon &&
+            this.secondaryDragon && !this.secondaryDragon.alive;
+        const fireballHealth = water || level25Dragon1Solo ? 1 : this.fireHealth[level - 1];
         if (this.facing < 0) {
-            this.fireballs.push(new Fireball(this.x, this.y + 0.075, -1, this.fireDmg[level - 1], this.sizeMultiplier * this.bossMultiplier, water ? 1 : this.fireHealth[level - 1], false, ice, water, homing, this.player));
+            this.fireballs.push(new Fireball(this.x, this.y + 0.075, -1, this.fireDmg[level - 1], this.sizeMultiplier * this.bossMultiplier, fireballHealth, false, ice, water, homing, this.player));
         } else {
-            this.fireballs.push(new Fireball(this.x + this.width, this.y + 0.075, 1, this.fireDmg[level - 1], this.sizeMultiplier * this.bossMultiplier, water ? 1 : this.fireHealth[level - 1], false, ice, water, homing, this.player));
+            this.fireballs.push(new Fireball(this.x + this.width, this.y + 0.075, 1, this.fireDmg[level - 1], this.sizeMultiplier * this.bossMultiplier, fireballHealth, false, ice, water, homing, this.player));
         }
     }
 
     shootSuperFireball(level) {
         let fireball = null;
         const ice = level == 25 ? Math.random() < 1 / 3 : this.iceActive;
+        const hp = level == 25 ? 20 : 30;
         if (this.facing < 0) {
-            fireball = new Fireball(this.x + 0.99, this.y - 0.3, -1, this.fireDmg[level - 1] * 5, this.sizeMultiplier * this.bossMultiplier * 35, 30, true, ice, this.waterActive, false, this.player);
+            fireball = new Fireball(this.x + 0.99, this.y - 0.3, -1, this.fireDmg[level - 1] * 5, this.sizeMultiplier * this.bossMultiplier * 35, hp, true, ice, this.waterActive, false, this.player);
             this.fireballs.push(fireball);
         } else {
-            fireball = new Fireball(this.x + this.width - 0.99, this.y - 0.3, 1, this.fireDmg[level - 1] * 5, this.sizeMultiplier * this.bossMultiplier * 35, 30, true, ice, this.waterActive, false, this.player);
+            fireball = new Fireball(this.x + this.width - 0.99, this.y - 0.3, 1, this.fireDmg[level - 1] * 5, this.sizeMultiplier * this.bossMultiplier * 35, hp, true, ice, this.waterActive, false, this.player);
             this.fireballs.push(fireball);
         }
         return fireball;
