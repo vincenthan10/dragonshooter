@@ -221,8 +221,8 @@ export default class Player {
                 if (dx < 0) this.facing = -1;
                 else if (dx > 0) this.facing = 1;
             } else {
-                dx *= 0.5;
-                dy *= 0.5;
+                dx *= 0.7;
+                dy *= 0.7;
             }
 
             if (dx !== 0 && dy !== 0) {
