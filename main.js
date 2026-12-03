@@ -97,7 +97,7 @@ const dragon1Stats = {
             [1500, 3000],
             [500, 1000],
             [2000, 4000],
-            [1000, 5000]
+            [1000, 4000]
         ],
         shootingDelays: [2500, 2500, 2500, 2500, 2100, 2100, 2500, 1600, 2500, 2000, 3500, 350, 2000, 3500, 2500, 1800, 3500, 0, 2200, 2500, 1500, 2750, 2800, 2500, 2000],
         fireDmg: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1],
@@ -543,7 +543,7 @@ let upgradePool = [
         apply(player) {
             player.poisonGasActive = true;
             if (this.currentLevel == 1) {
-                player.poisonGasDamageDelay = 900;
+                player.poisonGasDamageDelay = 750;
                 player.poisonGasRadiusMin = 0.12;
                 player.poisonGasRadiusMax = 0.24;
             }
@@ -558,7 +558,7 @@ let chosen = [];
 let upgradeHoverIndex = -1;
 
 // let level = Math.floor(Math.random() * 19) + 1;
-let level = 25;
+let level = 1;
 
 function getActiveDragons() {
     return (level >= 15 && level <= 19) || (level >= 22 && level <= 23) || level == 25 ? [dragon, dragon2] : [dragon];
@@ -826,7 +826,9 @@ function update(deltaTime) {
     for (const dragon of activeDragons) {
     dragon.update(deltaTime, mapWidth, mapHeight, canvas, BASEMAPWIDTH, BASEMAPHEIGHT, player, level, player);
     if (player.spear.attacking && dragon.alive && player.spear.isColliding(dragon)) {
+        const hpBeforeSpearHit = dragon.hp;
         dragon.takeDamage(1);
+        dragon.spearDamageTaken += hpBeforeSpearHit - dragon.hp;
         const knockbackAmount = 0.014 * Math.pow(player.sizeMultiplier, 2) / Math.pow(dragon.sizeMultiplier, 2) /
             (dragon.boss ? Math.pow(dragon.bossMultiplier, 2) : 1);
         dragon.applyKnockback(player.spear.facing * knockbackAmount);
@@ -1204,7 +1206,7 @@ function update(deltaTime) {
             }
         }
         if (raindrop.isColliding(dragon) && dragon.alive) {
-            dragon.takeDamage(dragon.ltnInvinc ? raindrop.damage * -2 : raindrop.damage * -1);
+            dragon.takeDamage(raindrop.damage * -(dragon.ltnInvinc ? 2 : 1));
             dragon.rainSpeedBoosts.push(5000);
             explosions.push(new Explosion(raindrop.x - 0.02, raindrop.y - 0.02, "images/explosionWater.png", basicExplosion.BASEIMAGEWIDTH, basicExplosion.BASEIMAGEHEIGHT, 400, 1));
             cloud.raindrops.splice(i, 1);
@@ -1807,7 +1809,7 @@ function reset(isLevelCleared) {
     const dragon2WasAlive = dragon2.alive;
     player.imageWidth = player.BASEIMGWIDTH;
     player.imageHeight = player.BASEIMGHEIGHT;
-    // player.baseShootingDelay = level < 20 ? 9 : 900;
+    player.baseShootingDelay = level < 24 ? 9 : 900;
     if (level >= 15) {
         playerSpawnX = 0.46;
         playerSpawnY = 0.46;
@@ -1911,6 +1913,11 @@ function reset(isLevelCleared) {
         gameOver = false;
     }
 
+    if (isLevelCleared || restartingAfterGameOver) {
+        dragon.spearDamageTaken = 0;
+        dragon2.spearDamageTaken = 0;
+    }
+
     if (player.poisonGasActive && (isLevelCleared || player.poisonGasRadius <= 0)) {
         player.poisonGasRadius = Math.random() * (player.poisonGasRadiusMax - player.poisonGasRadiusMin) + player.poisonGasRadiusMin;
         const radiusPixels = player.poisonGasRadius * mapWidth;
@@ -1970,7 +1977,7 @@ function reset(isLevelCleared) {
     dragon.y = dragonSpawnY;
     dragon.imageWidth = dragon.BASEIMGWIDTH;
     dragon.imageHeight = dragon.BASEIMGHEIGHT;
-    dragon.alive = restartingAfterGameOver || isLevelCleared || dragonWasAlive || level < 15;
+    dragon.alive = restartingAfterGameOver || isLevelCleared || dragonWasAlive || level < 15 || level == 20 || level == 21 || level == 24;
     dragon.facing = 1;
     dragon.fadeTime = 1;
     dragon.hpChooser = Math.min(level - 1, dragon.maxHp.length - 1);
@@ -1980,7 +1987,11 @@ function reset(isLevelCleared) {
             player.lives += 2;
         }
     } else if (dragon.alive) {
-        dragon.hp = Math.min(dragon.hp + Math.round(dragon.maxHp[dragon.hpChooser] / 3), dragon.maxHp[dragon.hpChooser]);
+        const maxHpAfterSpearDamage = dragon.maxHp[dragon.hpChooser] - dragon.spearDamageTaken;
+        dragon.hp = Math.min(
+            dragon.hp + Math.round(dragon.maxHp[dragon.hpChooser] / 3),
+            Math.max(dragon.hp, maxHpAfterSpearDamage)
+        );
     }
     dragon.reward = dragon.rewards[dragon.hpChooser];
     dragon.phase = 1;
@@ -2003,6 +2014,9 @@ function reset(isLevelCleared) {
     dragon.abilityActive = false;
     dragon.warningActive = false;
     dragon.abilityCooldown = 0;
+    if (level == 25) {
+        dragon.cooldownTime = Math.random() * 15000 + 25000;
+    }
     dragon.abilityWarning = 0;
     dragon.abilityDuration = 0;
     dragon.spawnCooldown = 0;
@@ -2055,9 +2069,15 @@ function reset(isLevelCleared) {
     dragon2.fading = false;
     dragon2.fadeTime = 1;
     if (dragon2.alive) {
-        dragon2.hp = isLevelCleared || restartingAfterGameOver
-            ? dragon2.maxHp[dragon2.hpChooser]
-            : Math.min(dragon2.hp + Math.round(dragon2.maxHp[dragon2.hpChooser] / 3), dragon2.maxHp[dragon2.hpChooser]);
+        if (isLevelCleared || restartingAfterGameOver) {
+            dragon2.hp = dragon2.maxHp[dragon2.hpChooser];
+        } else {
+            const maxHpAfterSpearDamage = dragon2.maxHp[dragon2.hpChooser] - dragon2.spearDamageTaken;
+            dragon2.hp = Math.min(
+                dragon2.hp + Math.round(dragon2.maxHp[dragon2.hpChooser] / 3),
+                Math.max(dragon2.hp, maxHpAfterSpearDamage)
+            );
+        }
     }
     dragon2.reward = dragon2.rewards[dragon2.hpChooser];
     dragon2.phase = 1;
