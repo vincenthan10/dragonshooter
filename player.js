@@ -2,6 +2,7 @@ import Bullet from "./bullet.js";
 import LightningHelmet from "./lightninghelmet.js";
 import FireShield from "./fireshield.js";
 import Spear from "./spear.js";
+import Umbrella from "./umbrella.js";
 export default class Player {
     constructor(x, y) {
         this.x = x;
@@ -72,7 +73,7 @@ export default class Player {
         this.poisonGasX = 0;
         this.poisonGasY = 0;
         this.poisonGasRadius = 0;
-        this.poisonGasRadiusMin = 0.06;
+        this.poisonGasRadiusMin = 0.1;
         this.poisonGasRadiusMax = 0.15;
         this.poisonGasDamage = 1;
         this.poisonGasDamageDelay = 1000;
@@ -93,6 +94,7 @@ export default class Player {
         this.lightningHelmet = new LightningHelmet(-2, -2, this.sizeMultiplier);
         this.fireShield = new FireShield(-2, -2, this.sizeMultiplier);
         this.spear = new Spear(-2, -2, this.sizeMultiplier);
+        this.umbrella = new Umbrella(-2, -2, this.sizeMultiplier);
         
         this.dragon = null;
         this.dragons = [];
@@ -113,6 +115,9 @@ export default class Player {
             }
             if (this.fireShield.alive) {
                 this.fireShield.draw(ctx, mapWidth, mapHeight);
+            }
+            if (this.umbrella.alive) {
+                this.umbrella.draw(ctx, mapWidth, mapHeight);
             }
             // HP bar
             const barX = this.x * mapWidth;
@@ -161,6 +166,21 @@ export default class Player {
             ctx.fill();
             ctx.restore();
         }
+    }
+
+    updateUmbrella(mapWidth, mapHeight, baseWidth, baseHeight) {
+        if (!this.alive) {
+            return;
+        }
+
+        this.imageWidth = this.BASEIMGWIDTH * (mapWidth / baseWidth) * this.sizeMultiplier;
+        this.imageHeight = this.BASEIMGHEIGHT * (mapHeight / baseHeight) * this.sizeMultiplier;
+        this.width = this.imageWidth / mapWidth;
+        this.height = this.imageHeight / mapHeight;
+        this.umbrella.sizeMultiplier = this.sizeMultiplier;
+        this.umbrella.update(0, mapWidth, mapHeight, baseWidth, baseHeight);
+        this.umbrella.x = this.x + (this.width - this.umbrella.width) / 2;
+        this.umbrella.y = this.y + this.height - this.umbrella.height;
     }
 
     update(deltaTime, keysPressed, mapWidth, mapHeight, canvas, baseWidth, baseHeight, dragon = null) {
@@ -245,6 +265,7 @@ export default class Player {
             let newY = this.y + dy;
             this.x = newX;
             this.y = newY;
+            this.updateUmbrella(mapWidth, mapHeight, baseWidth, baseHeight);
             if (this.lightningHelmet.alive) {
                 this.lightningHelmet.update(deltaTime, mapWidth, mapHeight, baseWidth, baseHeight);
                 this.lightningHelmet.x = this.x + this.width / 3.6;
