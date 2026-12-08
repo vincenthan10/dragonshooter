@@ -386,6 +386,21 @@ let upgradePool = [
         }
     },
     {
+        name: "Umbrella",
+        baseCost: 200,
+        availableLevel: 19,
+        target: "player",
+        currentLevel: 0,
+        apply(player) {
+            player.umbrella.maxHp = 25;
+            player.umbrella.hp = player.umbrella.maxHp;
+            player.umbrella.alive = true;
+        },
+        getCost() {
+            return this.baseCost;
+        }
+    },
+    {
         name: "Reduce Dragon HP",
         baseCost: 40,
         availableLevel: 1,
@@ -544,7 +559,7 @@ let upgradePool = [
             player.poisonGasActive = true;
             if (this.currentLevel == 1) {
                 player.poisonGasDamageDelay = 750;
-                player.poisonGasRadiusMin = 0.12;
+                player.poisonGasRadiusMin = 0.16;
                 player.poisonGasRadiusMax = 0.24;
             }
         },
@@ -557,7 +572,7 @@ let available = [];
 let chosen = [];
 let upgradeHoverIndex = -1;
 
-// let level = Math.floor(Math.random() * 19) + 1;
+// let level = Math.floor(Math.random() * 25) + 1;
 let level = 1;
 
 function getActiveDragons() {
@@ -578,6 +593,7 @@ function createUpgradeChoices() {
     const mysteryBox = upgradePool.find(upgrade => upgrade.name === "Unlock Mystery Box");
     const luckUp = upgradePool.find(upgrade => upgrade.name === "Luck Up");
     const spear = upgradePool.find(upgrade => upgrade.name === "Spear");
+    const umbrella = upgradePool.find(upgrade => upgrade.name === "Umbrella");
     if (available.includes(lightningHelmet) && player.lightningHelmet.alive) {
         available = available.filter(upgrade => upgrade.name !== "Lightning Helmet");
     }
@@ -598,6 +614,9 @@ function createUpgradeChoices() {
     }
     if (available.includes(spear) && spear.currentLevel > 0 && player.spear.active && player.spear.uses > 0) {
         available = available.filter(upgrade => upgrade.name !== "Spear");
+    }
+    if (available.includes(umbrella) && player.umbrella.alive) {
+        available = available.filter(upgrade => upgrade.name !== "Umbrella");
     }
 
     chosen = [];
@@ -710,7 +729,7 @@ function getUpgradePreviewText(upgrade) {
         }
         case "Poison Gas":
             return upgrade.currentLevel == 1
-                ? { poisonGas: { radiusMin: 0.12, radiusMax: 0.24, damageDelay: 900 } }
+                ? { poisonGas: { radiusMin: 0.16, radiusMax: 0.24, damageDelay: 750 } }
                 : null;
         case "Spear":
             return { spearUses: player.spear.maxUses };
@@ -745,6 +764,7 @@ function update(deltaTime) {
     if (gameState != "game") {
         return;
     } 
+    player.updateUmbrella(mapWidth, mapHeight, BASEMAPWIDTH, BASEMAPHEIGHT);
     //console.log(explosions);
     if (level == 25) {
         dragon.updateLevel25Ability(deltaTime);
@@ -1078,10 +1098,18 @@ function update(deltaTime) {
     if (dragon.boss) {
         for (let i = dragon.meteorites.length - 1; i >= 0; i--) {
             let meteorite = dragon.meteorites[i];
-            if (meteorite.isColliding(player) && meteorite.canDamage && player.alive && !player.ltnInvinc) {
+            if ((meteorite.isColliding(player) ||
+                player.umbrella.alive && meteorite.isColliding(player.umbrella)) &&
+                meteorite.canDamage && player.alive && !player.ltnInvinc) {
                 let roll = player.canEvade ? Math.random() * player.evadeChance : 2;
                 if (roll < 1) {
                     meteorite.canDamage = false;
+                } else if (player.umbrella.alive) {
+                    player.umbrella.takeDamage(meteorite.damage);
+                    const knockbackAmount = 0.04 / Math.pow(player.sizeMultiplier, 4);
+                    player.y = player.y + knockbackAmount;
+                    explosions.push(new Explosion(meteorite.x - 0.04, meteorite.y - 0.02, fireExplosion.src, fireExplosion.BASEIMAGEWIDTH, fireExplosion.BASEIMAGEHEIGHT, 400, 1));
+                    dragon.meteorites.splice(i, 1);
                 } else {
                     player.hp -= meteorite.damage;
                     const knockbackAmount = 0.04 / Math.pow(player.sizeMultiplier, 4);
@@ -1110,10 +1138,19 @@ function update(deltaTime) {
     }
     for (let i = cloud.ices.length - 1; i >= 0; i--) {
         let ice = cloud.ices[i];
-        if (dragon === activeDragons[0] && ice.isColliding(player) && ice.canDamage && player.alive && !player.ltnInvinc) {
+        if (dragon === activeDragons[0] &&
+            (ice.isColliding(player) || player.umbrella.alive && ice.isColliding(player.umbrella)) &&
+            ice.canDamage && player.alive && !player.ltnInvinc) {
             let roll = player.canEvade ? Math.random() * player.evadeChance : 2;
             if (roll < 1) {
                 ice.canDamage = false;
+            } else if (player.umbrella.alive) {
+                player.umbrella.takeDamage(ice.damage + 1);
+                const knockbackAmount = 0.01 / Math.pow(player.sizeMultiplier, 4);
+                player.y = player.y + knockbackAmount;
+                explosions.push(new Explosion(ice.x - 0.02, ice.y - 0.02, "images/explosionice.png", basicExplosion.BASEIMAGEWIDTH, basicExplosion.BASEIMAGEHEIGHT, 250, 1));
+                cloud.ices.splice(i, 1);
+                continue;
             } else {
                 player.hp -= ice.damage;
                 const knockbackAmount = 0.01 / Math.pow(player.sizeMultiplier, 4);
@@ -1192,10 +1229,19 @@ function update(deltaTime) {
     }
     for (let i = cloud.raindrops.length - 1; i >= 0; i--) {
         let raindrop = cloud.raindrops[i];
-        if (dragon === activeDragons[0] && raindrop.isColliding(player) && raindrop.canDamage && player.alive && !player.ltnInvinc) {
+        if (dragon === activeDragons[0] &&
+            (raindrop.isColliding(player) || player.umbrella.alive && raindrop.isColliding(player.umbrella)) &&
+            raindrop.canDamage && player.alive && !player.ltnInvinc) {
             let roll = player.canEvade ? Math.random() * player.evadeChance : 2;
             if (roll < 1) {
                 raindrop.canDamage = false;
+            } else if (player.umbrella.alive) {
+                player.umbrella.takeDamage(raindrop.damage);
+                const knockbackAmount = 0.005 / Math.pow(player.sizeMultiplier, 4);
+                player.y = player.y + knockbackAmount;
+                explosions.push(new Explosion(raindrop.x - 0.02, raindrop.y - 0.02, "images/explosionWater.png", basicExplosion.BASEIMAGEWIDTH, basicExplosion.BASEIMAGEHEIGHT, 400, 1));
+                cloud.raindrops.splice(i, 1);
+                continue;
             } else {
                 player.hp -= raindrop.damage;
                 const knockbackAmount = 0.005 / Math.pow(player.sizeMultiplier, 4);
@@ -1565,6 +1611,7 @@ function draw() {
         const hasFireShield = player.fireShield && player.fireShield.alive;
         const hasSpear = player.spear.active && player.spear.uses > 0 &&
             upgradePool.some(upgrade => upgrade.name === "Spear" && upgrade.currentLevel > 0);
+        const hasUmbrella = upgradePool.some(upgrade => upgrade.name === "Umbrella" && upgrade.currentLevel > 0);
         const previewingLightning = hoveredPreview && hoveredPreview.line === "lightningHelmet";
         const previewingFire = hoveredPreview && hoveredPreview.line === "fireShield";
 
@@ -1683,6 +1730,15 @@ function draw() {
             ctx.fillText("One use per level", statPanelX, sidebarY + 18);
             sidebarY += 34;
             addSectionGap();
+        }
+
+        if (hasUmbrella || hoveredName === "Umbrella") {
+            const umbrellaColor = hasUmbrella ? "white" : "#4cff7a";
+            ctx.drawImage(player.umbrella.icon, statPanelX, sidebarY - 9, 24, 16);
+            ctx.fillStyle = umbrellaColor;
+            ctx.fillText("Umbrella", statPanelX + 30, sidebarY);
+            ctx.fillText(`HP: ${player.umbrella.hp}`, statPanelX + 30, sidebarY + 14);
+            sidebarY += 45;
         }
 
         if (player.autoCollectMysteryBox || hoveredName === "Auto-Collect Mystery Box") {
@@ -1891,6 +1947,8 @@ function reset(isLevelCleared) {
         player.fireShield.maxHp = 15;
         player.fireShield.hp = player.fireShield.maxHp;
         player.fireShield.reflectsFire = false;
+        player.umbrella.alive = false;
+        player.umbrella.hp = player.umbrella.maxHp;
         player.spear.active = false;
         player.spear.maxUses = 8;
         player.spear.uses = player.spear.maxUses;
@@ -1899,7 +1957,7 @@ function reset(isLevelCleared) {
         player.poisonGasActive = false;
         player.poisonGasDamageTimer = 0;
         player.poisonGasDamageDelay = 1000;
-        player.poisonGasRadiusMin = 0.06;
+        player.poisonGasRadiusMin = 0.1;
         player.poisonGasRadiusMax = 0.15;
         upgradePool.forEach(upgrade => {
             upgrade.currentLevel = 0;
@@ -2192,7 +2250,7 @@ document.addEventListener("keydown", (e) => {
         } else if (gameState == "upgrade") {
             gameState = "game";
             level = Math.min(level + 1, dragon1Stats.maxHp.length);
-            // level = Math.floor(Math.random() * 19) + 1;
+            // level = Math.floor(Math.random() * 25) + 1;
             reset(true);
         } else if (gameState == "victory") {
             createUpgradeChoices();
@@ -2305,7 +2363,7 @@ canvas.addEventListener("mousedown", (e) => {
         if (upgradeContinueButton.hover) {
             gameState = "game";
             level = Math.min(level + 1, dragon1Stats.maxHp.length);
-            // level = Math.floor(Math.random() * 19) + 1;
+            // level = Math.floor(Math.random() * 25) + 1;
             reset(true);
         }
     }
